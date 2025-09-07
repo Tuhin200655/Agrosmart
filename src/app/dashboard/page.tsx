@@ -8,7 +8,7 @@ import { WaterTankLevel } from '@/components/dashboard/water-tank-level';
 import { PumpControls } from '@/components/dashboard/pump-controls';
 import { RainPrediction } from '@/components/dashboard/rain-prediction';
 
-const WATER_TANK_CAPACITY_L = 5000;
+const WATER_TANK_CAPACITY_L = 20000;
 const WATER_USAGE_L_PER_SECOND = 25;
 const MOISTURE_THRESHOLD_LOW = 40;
 const MOISTURE_THRESHOLD_HIGH = 50;
@@ -109,7 +109,7 @@ export default function DashboardPage() {
             description="Last updated just now"
           />
           <div className="lg:col-span-2">
-             <WaterTankLevel waterLevel={waterLevel} />
+             <WaterTankLevel waterLevel={waterLevel} capacity={WATER_TANK_CAPACITY_L} />
           </div>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">

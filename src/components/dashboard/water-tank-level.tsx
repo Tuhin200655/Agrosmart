@@ -5,9 +5,10 @@ import { Container } from "lucide-react";
 
 interface WaterTankLevelProps {
   waterLevel: number;
+  capacity: number;
 }
 
-export function WaterTankLevel({ waterLevel }: WaterTankLevelProps) {
+export function WaterTankLevel({ waterLevel, capacity }: WaterTankLevelProps) {
 
   const getWaterLevelColor = () => {
     if (waterLevel < 20) return "bg-destructive/80";
@@ -15,7 +16,7 @@ export function WaterTankLevel({ waterLevel }: WaterTankLevelProps) {
     return "bg-sky-500/80";
   };
   
-  const waterLevelLiters = (waterLevel / 100 * 5000).toFixed(0);
+  const waterLevelLiters = (waterLevel / 100 * capacity).toFixed(0);
 
   return (
     <Card className="flex flex-col">
@@ -35,7 +36,7 @@ export function WaterTankLevel({ waterLevel }: WaterTankLevelProps) {
         </div>
         <div className="text-center">
             <p className="text-5xl font-bold font-headline">{waterLevel.toFixed(1)}%</p>
-            <p className="text-muted-foreground">{waterLevelLiters}L / 5000L</p>
+            <p className="text-muted-foreground">{waterLevelLiters}L / {capacity}L</p>
         </div>
       </CardContent>
     </Card>
