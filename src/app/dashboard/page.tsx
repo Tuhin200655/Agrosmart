@@ -41,7 +41,8 @@ export default function DashboardPage() {
   const { toast } = useToast();
   const wateringSkippedNotified = useRef(false);
 
-  const isWateringSkipped = (rainPrediction?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
+  // Using a more explicit name for the "raining" state
+  const isRaining = (rainPrediction?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
 
   // Effect to fetch rain prediction periodically
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function DashboardPage() {
   // Effect for fully automatic mode based on soil moisture and rain prediction
   useEffect(() => {
     if (isFullyAuto && !isScheduledWatering) {
-      if (isWateringSkipped) {
+      if (isRaining) {
         if (isPumpOn) setIsPumpOn(false);
         if (!wateringSkippedNotified.current) {
             toast({
@@ -80,13 +81,13 @@ export default function DashboardPage() {
         setIsPumpOn(false);
       }
     }
-  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering, isWateringSkipped, rainPrediction?.rainProbability, toast]);
+  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering, isRaining, rainPrediction?.rainProbability, toast]);
   
   // Effect for scheduled watering (delivering a set amount)
   useEffect(() => {
     if (!isScheduledWatering || waterAmount <= 0) return;
 
-    if (isWateringSkipped) {
+    if (isRaining) {
       toast({
           title: "Scheduled Watering Canceled",
           description: `High chance of rain (${rainPrediction?.rainProbability}%), so the scheduled watering was canceled.`
@@ -107,7 +108,7 @@ export default function DashboardPage() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isScheduledWatering, waterAmount, isWateringSkipped, rainPrediction?.rainProbability, toast]);
+  }, [isScheduledWatering, waterAmount, isRaining, rainPrediction?.rainProbability, toast]);
 
   // Main simulation loop for water level and soil moisture
   useEffect(() => {
@@ -118,9 +119,12 @@ export default function DashboardPage() {
         if (isPumpOn) {
           const levelChange = (WATER_USAGE_L_PER_SECOND / WATER_TANK_CAPACITY_L) * 100;
           change = -levelChange;
+        } else if (isRaining) {
+          // Simulate faster rainwater harvesting during rain
+          change = 0.15;
         } else {
-          // Simulates rainwater harvesting
-          change = 0.02;
+           // Slower ambient rainwater harvesting
+          change = 0.01;
         }
         const newLevel = Math.max(0, Math.min(100, prev + change));
         // If tank is empty, turn off pump
@@ -135,10 +139,15 @@ export default function DashboardPage() {
         let change = 0;
         if (isPumpOn) {
           change = 0.1;
-        } else {
+        } else if (isRaining) {
+          // Soil gets wetter when it's raining
+          change = 0.08;
+        }
+        else {
+          // Soil dries out slowly
           change = -0.02;
         }
-        const newMoisture = Math.max(20, Math.min(80, prev + change));
+        const newMoisture = Math.max(20, Math.min(95, prev + change));
         return parseFloat(newMoisture.toFixed(1));
       });
       
@@ -148,7 +157,7 @@ export default function DashboardPage() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isPumpOn]);
+  }, [isPumpOn, isRaining]);
   
   // Effect for reporting
   useEffect(() => {
@@ -175,12 +184,12 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <DashboardHeader />
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
-        {isWateringSkipped && (
-            <Alert className="bg-accent/20 border-accent/50">
-                <CloudDrizzle className="h-4 w-4" />
-                <AlertTitle>Watering Paused</AlertTitle>
+        {isRaining && (
+            <Alert className="bg-sky-500/20 border-sky-500/50 text-sky-200">
+                <CloudDrizzle className="h-4 w-4 text-sky-300" />
+                <AlertTitle>It's Raining!</AlertTitle>
                 <AlertDescription>
-                    Due to a high chance of rain ({rainPrediction?.rainProbability}%), the irrigation system is currently paused to conserve water.
+                    The irrigation system is paused to conserve water. Rainwater harvesting is active.
                 </AlertDescription>
             </Alert>
         )}
@@ -213,7 +222,7 @@ export default function DashboardPage() {
               setWaterAmount={setWaterAmount}
               isFullyAuto={isFullyAuto}
               setIsFullyAuto={setIsFullyAuto}
-              isWateringSkipped={isWateringSkipped}
+              isWateringSkipped={isRaining}
             />
             <RainPrediction />
         </div>

@@ -37,6 +37,7 @@ export function PumpControls({
   const prevIsScheduledWatering = React.useRef(isScheduledWatering);
 
   React.useEffect(() => {
+    // This effect now correctly handles the completion of scheduled watering.
     if (prevIsScheduledWatering.current && !isScheduledWatering) {
         toast({
             title: "Scheduled Watering Complete",
@@ -77,9 +78,11 @@ export function PumpControls({
   const handleFullyAutoToggle = (checked: boolean) => {
     setIsFullyAuto(checked);
     if(checked) {
+      // If we are turning auto mode on, make sure the pump isn't stuck on from manual mode.
+      setIsPumpOn(false);
       toast({
           title: "Automatic Mode Enabled",
-          description: "Pump will activate based on soil moisture levels.",
+          description: "System will manage watering based on soil moisture and rain.",
       });
     } else {
       toast({
@@ -88,7 +91,8 @@ export function PumpControls({
       });
     }
   }
-
+  
+  // This state is now derived correctly, ensuring manual toggle reflects the right state.
   const isManualControlActive = isPumpOn && !isScheduledWatering && !isFullyAuto;
 
   return (
