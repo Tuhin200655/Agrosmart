@@ -69,8 +69,8 @@ export function Scheduler() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-            <div>
+        <div className="flex items-start justify-between gap-4">
+            <div className="flex-1">
                 <CardTitle className="flex items-center gap-2">
                     <CalendarCheck className="h-5 w-5 text-muted-foreground" />
                     Fertilizer & Pesticide Schedule
@@ -157,7 +157,7 @@ export function Scheduler() {
       <CardContent>
         <ScrollArea className="h-48">
             {reminders.length > 0 ? (
-                <div className="space-y-4">
+                <div className="space-y-4 pr-4">
                     {reminders.map((reminder, index) => (
                         <React.Fragment key={reminder.id}>
                             <div className="flex items-center gap-4">
@@ -176,12 +176,12 @@ export function Scheduler() {
                                     </div>
                                 </div>
                             </div>
-                            {index < reminders.length - 1 && <Separator />}
+                            {index < reminders.length - 1 && <Separator className="my-2" />}
                         </React.Fragment>
                     ))}
                 </div>
             ) : (
-                <div className="flex h-full items-center justify-center">
+                <div className="flex h-full min-h-[10rem] items-center justify-center rounded-lg border border-dashed p-4">
                     <p className="text-sm text-muted-foreground">No upcoming reminders.</p>
                 </div>
             )}
