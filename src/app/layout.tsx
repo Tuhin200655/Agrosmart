@@ -19,7 +19,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
       </head>
-      <body className="font-body antialiased bg-cover bg-fixed" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1530912405024-3c5244513670?q=80&w=2070&auto=format&fit=crop')" }}>
+      <body className="font-body antialiased bg-cover bg-fixed" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1556244573-c3687c7676e4?q=80&w=2070&auto=format&fit=crop')" }}>
         <div className="bg-background/80 backdrop-blur-sm">
           {children}
         </div>
