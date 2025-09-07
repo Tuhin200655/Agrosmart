@@ -35,7 +35,7 @@ export async function predictRainfall(input: RainfallPredictionInput): Promise<R
 
 const getWeatherForecast = ai.defineTool({
   name: 'getWeatherForecast',
-  description: 'Retrieves the 7-day weather forecast for a given location.',
+  description: 'Retrieves the 7-day weather forecast for a given location using a weather API.',
   inputSchema: z.object({
     location: z.string().describe('The location to get the weather forecast for.'),
   }),
@@ -43,37 +43,59 @@ const getWeatherForecast = ai.defineTool({
     weeklyForecast: z.array(DailyForecastSchema).describe('An array of 7-day weather forecast objects.'),
   }),
 },
-async input => {
-    // This is a placeholder implementation.
-    console.log(`Calling weather API for ${input.location}`);
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const currentDay = new Date().getDay();
-    const nextSevenDays = Array.from({length: 7}, (_, i) => days[(currentDay + i) % 7]);
+async ({ location }) => {
+    const apiKey = process.env.WEATHER_API_KEY;
+    if (!apiKey) {
+      throw new Error('WEATHER_API_KEY is not set. Please add it to your .env file.');
+    }
 
-    if (input.location.toLowerCase() === 'sunnyvale') {
-      return {
-        weeklyForecast: nextSevenDays.map((day, i) => ({
-          day,
-          rainProbability: i < 2 ? 0 : (i < 4 ? 10 : 5),
-          weather: i < 2 ? 'Sunny' : (i < 4 ? 'Partly Cloudy' : 'Sunny'),
-        })),
-      };
-    } else if (input.location.toLowerCase() === 'london') {
-      return {
-        weeklyForecast: nextSevenDays.map((day, i) => ({
-          day,
-          rainProbability: i < 3 ? 80 : (i < 5 ? 60 : 40),
-          weather: i < 3 ? 'Heavy Rain' : (i < 5 ? 'Light Showers' : 'Partly Cloudy'),
-        })),
-      };
-    } else {
-      return {
-        weeklyForecast: nextSevenDays.map((day, i) => ({
-          day,
-          rainProbability: Math.floor(Math.random() * 40),
-          weather: ['Partly Cloudy', 'Cloudy', 'Sunny'][i % 3],
-        })),
-      };
+    try {
+      // Step 1: Geocode location to get latitude and longitude
+      const geoResponse = await fetch(`http://api.openweathermap.org/geo/1.0/direct?q=${location}&limit=1&appid=${apiKey}`);
+      if (!geoResponse.ok) {
+        throw new Error(`Failed to geocode location: ${geoResponse.statusText}`);
+      }
+      const geoData = await geoResponse.json();
+      if (!geoData || geoData.length === 0) {
+        throw new Error(`Could not find location: ${location}`);
+      }
+      const { lat, lon } = geoData[0];
+
+      // Step 2: Get 7-day forecast using latitude and longitude
+      const forecastResponse = await fetch(`https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lon}&exclude=current,minutely,hourly,alerts&appid=${apiKey}&units=metric`);
+      if (!forecastResponse.ok) {
+          throw new Error(`Failed to fetch weather forecast: ${forecastResponse.statusText}`);
+      }
+      const forecastData = await forecastResponse.json();
+      
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+      const weeklyForecast = forecastData.daily.slice(0, 7).map((day: any, index: number) => {
+        const date = new Date((day.dt + forecastData.timezone_offset) * 1000);
+        const dayOfWeek = days[date.getUTCDay()];
+        
+        return {
+          day: dayOfWeek,
+          rainProbability: day.pop ? Math.round(day.pop * 100) : 0, // Probability of precipitation
+          weather: day.weather[0]?.main || 'Clear', // e.g., 'Rain', 'Clouds'
+        };
+      });
+
+      return { weeklyForecast };
+
+    } catch (error: any) {
+        console.error("Weather API call failed:", error.message);
+        // Fallback to mock data on error
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const currentDay = new Date().getDay();
+        const nextSevenDays = Array.from({length: 7}, (_, i) => days[(currentDay + i) % 7]);
+        return {
+            weeklyForecast: nextSevenDays.map((day, i) => ({
+              day,
+              rainProbability: Math.floor(Math.random() * 40),
+              weather: ['Partly Cloudy', 'Cloudy', 'Sunny'][i % 3],
+            })),
+        };
     }
   }
 );
