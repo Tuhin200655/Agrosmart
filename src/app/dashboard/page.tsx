@@ -13,6 +13,7 @@ import type { RainfallPredictionOutput } from '@/ai/flows/rainfall-prediction';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Scheduler } from '@/components/dashboard/scheduler';
+import { GovtSchemes } from '@/components/dashboard/govt-schemes';
 
 const WATER_TANK_CAPACITY_L = 20000;
 const WATER_USAGE_L_PER_SECOND = 25;
@@ -42,7 +43,8 @@ export default function DashboardPage() {
   const wateringSkippedNotified = useRef(false);
 
   // Using a more explicit name for the "raining" state
-  const isRaining = (rainPrediction?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
+  const isRainingToday = (rainPrediction?.weeklyForecast[0]?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
+  const isRainingTomorrow = (rainPrediction?.weeklyForecast[1]?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
 
   // Effect to fetch rain prediction periodically
   useEffect(() => {
@@ -54,26 +56,39 @@ export default function DashboardPage() {
       }
     };
     fetchPrediction();
-    const interval = setInterval(fetchPrediction, 60000); // Refresh every minute
+    const interval = setInterval(fetchPrediction, 60000 * 5); // Refresh every 5 minutes
     return () => clearInterval(interval);
   }, []);
 
   // Effect for fully automatic mode based on soil moisture and rain prediction
   useEffect(() => {
     if (isFullyAuto && !isScheduledWatering) {
-      if (isRaining) {
-        if (isPumpOn) setIsPumpOn(false);
+      if (isRainingToday) {
+        if (isPumpOn) setIsPumpOn(false); // Stop pump if it's raining now
         if (!wateringSkippedNotified.current) {
             toast({
-                title: "Watering Skipped",
-                description: `High chance of rain (${rainPrediction?.rainProbability}%), so automatic watering is paused.`,
+                title: "Watering Paused",
+                description: `It's currently raining, so automatic watering is paused.`,
             });
             wateringSkippedNotified.current = true;
         }
-        return;
-      } else {
-        wateringSkippedNotified.current = false;
+        return; // Don't start watering if it's raining
       }
+
+      if (isRainingTomorrow) {
+        if (isPumpOn) setIsPumpOn(false); // Stop pump if rain is expected tomorrow
+        if (!wateringSkippedNotified.current) {
+            toast({
+                title: "Watering Skipped",
+                description: `High chance of rain tomorrow (${rainPrediction?.weeklyForecast[1]?.rainProbability}%), so watering is skipped today.`,
+            });
+            wateringSkippedNotified.current = true;
+        }
+        return; // Skip watering if rain is expected tomorrow
+      }
+
+      // If no rain, reset notification flag
+      wateringSkippedNotified.current = false;
       
       if (soilMoisture < MOISTURE_THRESHOLD_LOW && !isPumpOn) {
         setIsPumpOn(true);
@@ -81,16 +96,16 @@ export default function DashboardPage() {
         setIsPumpOn(false);
       }
     }
-  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering, isRaining, rainPrediction?.rainProbability, toast]);
+  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering, isRainingToday, isRainingTomorrow, rainPrediction, toast]);
   
   // Effect for scheduled watering (delivering a set amount)
   useEffect(() => {
     if (!isScheduledWatering || waterAmount <= 0) return;
 
-    if (isRaining) {
+    if (isRainingToday || isRainingTomorrow) {
       toast({
           title: "Scheduled Watering Canceled",
-          description: `High chance of rain (${rainPrediction?.rainProbability}%), so the scheduled watering was canceled.`
+          description: `High chance of rain today or tomorrow, so the scheduled watering was canceled.`
       });
       setIsScheduledWatering(false);
       setIsPumpOn(false);
@@ -108,7 +123,7 @@ export default function DashboardPage() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isScheduledWatering, waterAmount, isRaining, rainPrediction?.rainProbability, toast]);
+  }, [isScheduledWatering, waterAmount, isRainingToday, isRainingTomorrow, toast]);
 
   // Main simulation loop for water level and soil moisture
   useEffect(() => {
@@ -119,7 +134,7 @@ export default function DashboardPage() {
         if (isPumpOn) {
           const levelChange = (WATER_USAGE_L_PER_SECOND / WATER_TANK_CAPACITY_L) * 100;
           change = -levelChange;
-        } else if (isRaining) {
+        } else if (isRainingToday) {
           // Simulate faster rainwater harvesting during rain
           change = 0.15;
         } else {
@@ -139,7 +154,7 @@ export default function DashboardPage() {
         let change = 0;
         if (isPumpOn) {
           change = 0.1;
-        } else if (isRaining) {
+        } else if (isRainingToday) {
           // Soil gets wetter when it's raining
           change = 0.08;
         }
@@ -157,7 +172,7 @@ export default function DashboardPage() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isPumpOn, isRaining]);
+  }, [isPumpOn, isRainingToday]);
   
   // Effect for reporting
   useEffect(() => {
@@ -184,7 +199,7 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <DashboardHeader />
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
-        {isRaining && (
+        {isRainingToday && (
             <Alert className="bg-sky-500/20 border-sky-500/50 text-sky-200">
                 <CloudDrizzle className="h-4 w-4 text-sky-300" />
                 <AlertTitle>It's Raining!</AlertTitle>
@@ -222,7 +237,7 @@ export default function DashboardPage() {
               setWaterAmount={setWaterAmount}
               isFullyAuto={isFullyAuto}
               setIsFullyAuto={setIsFullyAuto}
-              isWateringSkipped={isRaining}
+              isWateringSkipped={isRainingToday || isRainingTomorrow}
             />
             <RainPrediction />
         </div>
@@ -233,6 +248,9 @@ export default function DashboardPage() {
                 systemRuns={systemRuns}
             />
             <Scheduler />
+        </div>
+         <div className="grid gap-4 lg:grid-cols-1">
+            <GovtSchemes />
         </div>
       </main>
     </div>
