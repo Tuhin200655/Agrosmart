@@ -23,6 +23,7 @@ export default function DashboardPage() {
 
   // Effect for fully automatic mode based on soil moisture
   useEffect(() => {
+    // This mode should not run if a scheduled watering is in progress.
     if (isFullyAuto && !isScheduledWatering) {
       if (soilMoisture < MOISTURE_THRESHOLD_LOW && !isPumpOn) {
         setIsPumpOn(true);
@@ -39,14 +40,11 @@ export default function DashboardPage() {
       const durationSeconds = waterAmount / WATER_USAGE_L_PER_SECOND;
       timeout = setTimeout(() => {
         setIsScheduledWatering(false);
-        // Only turn off the pump if not in fully auto mode or if moisture is high enough
-        if (!isFullyAuto || soilMoisture > MOISTURE_THRESHOLD_HIGH) {
-          setIsPumpOn(false);
-        }
+        setIsPumpOn(false); // Always turn off the pump when scheduled watering is complete.
       }, durationSeconds * 1000);
     }
     return () => clearTimeout(timeout);
-  }, [isScheduledWatering, waterAmount, isFullyAuto, soilMoisture]);
+  }, [isScheduledWatering, waterAmount]);
 
   // Main simulation loop for water level and soil moisture
   useEffect(() => {
