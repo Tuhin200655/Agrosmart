@@ -45,6 +45,8 @@ export default function DashboardPage() {
   const wasPumpOn = useRef(false);
   const { toast } = useToast();
   const wateringSkippedNotified = useRef(false);
+  const isRainingNotified = useRef(false);
+
 
   // Using a more explicit name for the "raining" state
   const isRainingToday = (rainPrediction?.weeklyForecast[0]?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
@@ -69,8 +71,18 @@ export default function DashboardPage() {
     if (isFullyAuto && !isScheduledWatering) {
       if (isRainingToday) {
         if (isPumpOn) setIsPumpOn(false); // Stop pump if it's raining now
+        if (!isRainingNotified.current) {
+            toast({
+                title: "It's Raining!",
+                description: `The irrigation system is paused to conserve water.`,
+            });
+            isRainingNotified.current = true;
+        }
         return; // Don't start watering if it's raining
       }
+
+      // Reset raining notification flag when it stops raining
+      isRainingNotified.current = false;
 
       if (isRainingTomorrow) {
         if (isPumpOn) setIsPumpOn(false); // Stop pump if rain is expected tomorrow
