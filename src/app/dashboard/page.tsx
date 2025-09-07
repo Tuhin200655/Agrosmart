@@ -12,6 +12,7 @@ import { getRainPrediction } from './actions';
 import type { RainfallPredictionOutput } from '@/ai/flows/rainfall-prediction';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Scheduler } from '@/components/dashboard/scheduler';
 
 const WATER_TANK_CAPACITY_L = 20000;
 const WATER_USAGE_L_PER_SECOND = 25;
@@ -216,12 +217,13 @@ export default function DashboardPage() {
             />
             <RainPrediction />
         </div>
-        <div className="grid gap-4">
+        <div className="grid gap-4 lg:grid-cols-2">
             <Reports 
                 totalWaterConsumed={totalWaterConsumed}
                 estimatedWaterSaved={estimatedWaterSaved}
                 systemRuns={systemRuns}
             />
+            <Scheduler />
         </div>
       </main>
     </div>

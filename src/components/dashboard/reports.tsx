@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart, Droplets, TrendingUp, Zap } from "lucide-react";
@@ -48,7 +48,7 @@ export function Reports({ totalWaterConsumed, estimatedWaterSaved, systemRuns }:
                             </CardTitle>
                             <CardDescription>Analytics on your irrigation system's performance.</CardDescription>
                         </div>
-                        <TabsList className="w-[200px] grid w-full grid-cols-2">
+                        <TabsList className="w-[200px] grid grid-cols-2">
                             <TabsTrigger value="weekly">Weekly</TabsTrigger>
                             <TabsTrigger value="monthly">Monthly</TabsTrigger>
                         </TabsList>
