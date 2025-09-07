@@ -6,56 +6,85 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { Power, Zap, Droplet } from "lucide-react";
+import { Power, Zap, Droplet, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import React from "react";
 
 interface PumpControlsProps {
     isPumpOn: boolean;
     setIsPumpOn: Dispatch<SetStateAction<boolean>>;
-    isAutoWatering: boolean;
-    setIsAutoWatering: Dispatch<SetStateAction<boolean>>;
+    isScheduledWatering: boolean;
+    setIsScheduledWatering: Dispatch<SetStateAction<boolean>>;
     waterAmount: number;
     setWaterAmount: Dispatch<SetStateAction<number>>;
+    isFullyAuto: boolean;
+    setIsFullyAuto: Dispatch<SetStateAction<boolean>>;
 }
 
 export function PumpControls({ 
     isPumpOn, 
     setIsPumpOn, 
-    isAutoWatering, 
-    setIsAutoWatering, 
+    isScheduledWatering, 
+    setIsScheduledWatering, 
     waterAmount, 
-    setWaterAmount 
+    setWaterAmount,
+    isFullyAuto,
+    setIsFullyAuto
 }: PumpControlsProps) {
   const { toast } = useToast();
-  const prevIsAutoWatering = React.useRef(isAutoWatering);
+  const prevIsScheduledWatering = React.useRef(isScheduledWatering);
 
   React.useEffect(() => {
-    if (prevIsAutoWatering.current && !isAutoWatering) {
+    if (prevIsScheduledWatering.current && !isScheduledWatering) {
         toast({
-            title: "Automated Watering Complete",
+            title: "Scheduled Watering Complete",
             description: `Pump has stopped after delivering the set amount of water.`,
         });
     }
-    prevIsAutoWatering.current = isAutoWatering;
-  }, [isAutoWatering, toast, waterAmount]);
+    prevIsScheduledWatering.current = isScheduledWatering;
+  }, [isScheduledWatering, toast]);
 
   const handleManualToggle = (checked: boolean) => {
     setIsPumpOn(checked);
+    // When manually toggling, we should disable fully auto mode
+    if (checked && isFullyAuto) {
+        setIsFullyAuto(false);
+        toast({
+            title: "Automatic Mode Disabled",
+            description: "You've taken manual control of the pump.",
+        });
+    }
     toast({
       title: `Pump turned ${checked ? "ON" : "OFF"}`,
       description: `The irrigation pump has been manually ${checked ? "activated" : "deactivated"}.`,
     });
   };
 
-  const handleAutoWatering = () => {
-    setIsAutoWatering(true);
+  const handleScheduledWatering = () => {
+    setIsScheduledWatering(true);
     setIsPumpOn(true);
     toast({
-      title: "Automated Watering Started",
+      title: "Scheduled Watering Started",
       description: `Pump will deliver ${waterAmount}L of water.`,
     });
   };
+
+  const handleFullyAutoToggle = (checked: boolean) => {
+    setIsFullyAuto(checked);
+    if(checked) {
+      toast({
+          title: "Automatic Mode Enabled",
+          description: "Pump will activate based on soil moisture levels.",
+      });
+    } else {
+      toast({
+        title: "Automatic Mode Disabled",
+        description: "Manual or scheduled control is now active.",
+      });
+    }
+  }
+
+  const isManualControlActive = isPumpOn && !isScheduledWatering && !isFullyAuto;
 
   return (
     <Card>
@@ -67,27 +96,42 @@ export function PumpControls({
             </div>
           Pump Controls & Status
         </CardTitle>
-        <CardDescription>Manage your irrigation pump manually or set an automated schedule.</CardDescription>
+        <CardDescription>Manage your irrigation pump or enable the fully automated system.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="flex items-center justify-between rounded-lg border p-4">
           <div>
-            <Label htmlFor="manual-pump-toggle" className="font-semibold">Manual Control</Label>
+            <Label htmlFor="fully-auto-toggle" className="flex items-center gap-2 font-semibold">
+                <Bot className="h-5 w-5"/>
+                Fully Automatic Mode
+            </Label>
+            <p className="text-sm text-muted-foreground">Let the system manage watering based on soil moisture.</p>
+          </div>
+          <Switch
+            id="fully-auto-toggle"
+            checked={isFullyAuto}
+            onCheckedChange={handleFullyAutoToggle}
+            className="data-[state=checked]:bg-accent"
+          />
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border p-4">
+          <div>
+            <Label htmlFor="manual-pump-toggle" className="font-semibold">Manual Override</Label>
             <p className="text-sm text-muted-foreground">Turn the pump on or off instantly.</p>
           </div>
           <Switch
             id="manual-pump-toggle"
-            checked={isPumpOn && !isAutoWatering}
+            checked={isManualControlActive}
             onCheckedChange={handleManualToggle}
-            disabled={isAutoWatering}
-            className="data-[state=checked]:bg-accent"
+            disabled={isScheduledWatering || isFullyAuto}
           />
         </div>
 
         <div className="space-y-4 rounded-lg border p-4">
             <div className="space-y-2">
-                <Label htmlFor="water-amount" className="font-semibold">Automated Watering</Label>
-                <p className="text-sm text-muted-foreground">Set how much water to deliver.</p>
+                <Label htmlFor="water-amount" className="font-semibold">Scheduled Watering</Label>
+                <p className="text-sm text-muted-foreground">Set a specific amount of water to deliver.</p>
             </div>
             <div className="flex items-center gap-4">
                 <Droplet className="h-5 w-5 text-sky-500"/>
@@ -98,12 +142,12 @@ export function PumpControls({
                     step={10}
                     value={[waterAmount]}
                     onValueChange={(value) => setWaterAmount(value[0])}
-                    disabled={isAutoWatering}
+                    disabled={isScheduledWatering || isFullyAuto}
                 />
                 <span className="text-lg font-semibold w-20 text-right">{waterAmount}L</span>
             </div>
-            <Button onClick={handleAutoWatering} disabled={isAutoWatering} className="w-full bg-accent hover:bg-accent/90">
-                {isAutoWatering ? "Watering..." : "Start Automated Watering"}
+            <Button onClick={handleScheduledWatering} disabled={isScheduledWatering || isFullyAuto} className="w-full">
+                {isScheduledWatering ? "Watering..." : "Start Scheduled Watering"}
             </Button>
         </div>
       </CardContent>

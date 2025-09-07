@@ -10,43 +10,84 @@ import { RainPrediction } from '@/components/dashboard/rain-prediction';
 
 const WATER_TANK_CAPACITY_L = 5000;
 const WATER_USAGE_L_PER_SECOND = 25;
+const MOISTURE_THRESHOLD_LOW = 40;
+const MOISTURE_THRESHOLD_HIGH = 50;
 
 export default function DashboardPage() {
   const [waterLevel, setWaterLevel] = useState(75);
+  const [soilMoisture, setSoilMoisture] = useState(45);
   const [isPumpOn, setIsPumpOn] = useState(false);
-  const [isAutoWatering, setIsAutoWatering] = useState(false);
+  const [isScheduledWatering, setIsScheduledWatering] = useState(false);
+  const [isFullyAuto, setIsFullyAuto] = useState(true);
   const [waterAmount, setWaterAmount] = useState(50);
 
+  // Effect for fully automatic mode based on soil moisture
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-
-    if (isAutoWatering && waterAmount > 0) {
-      const durationSeconds = waterAmount / WATER_USAGE_L_PER_SECOND;
-      setTimeout(() => {
-        setIsAutoWatering(false);
+    if (isFullyAuto && !isScheduledWatering) {
+      if (soilMoisture < MOISTURE_THRESHOLD_LOW && !isPumpOn) {
+        setIsPumpOn(true);
+      } else if (soilMoisture > MOISTURE_THRESHOLD_HIGH && isPumpOn) {
         setIsPumpOn(false);
+      }
+    }
+  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering]);
+  
+  // Effect for scheduled watering (delivering a set amount)
+  useEffect(() => {
+    let timeout: NodeJS.Timeout;
+    if (isScheduledWatering && waterAmount > 0) {
+      const durationSeconds = waterAmount / WATER_USAGE_L_PER_SECOND;
+      timeout = setTimeout(() => {
+        setIsScheduledWatering(false);
+        // Only turn off the pump if not in fully auto mode or if moisture is high enough
+        if (!isFullyAuto || soilMoisture > MOISTURE_THRESHOLD_HIGH) {
+          setIsPumpOn(false);
+        }
       }, durationSeconds * 1000);
     }
+    return () => clearTimeout(timeout);
+  }, [isScheduledWatering, waterAmount, isFullyAuto, soilMoisture]);
 
-    interval = setInterval(() => {
+  // Main simulation loop for water level and soil moisture
+  useEffect(() => {
+    const interval = setInterval(() => {
+      // Simulate water tank level changes
       setWaterLevel(prev => {
-        let change;
+        let change = 0;
         if (isPumpOn) {
-          // 0.5% of 5000L is 25L
           const levelChange = (WATER_USAGE_L_PER_SECOND / WATER_TANK_CAPACITY_L) * 100;
           change = -levelChange;
         } else {
-          // Simulates rainwater harvesting, level increases slowly
-          // and has some random fluctuation
-          change = (Math.random() - 0.4) * 0.5;
+          // Simulates rainwater harvesting
+          change = 0.02;
         }
         const newLevel = Math.max(0, Math.min(100, prev + change));
-        return parseFloat(newLevel.toFixed(1));
+        // If tank is empty, turn off pump
+        if (newLevel === 0) {
+          setIsPumpOn(false);
+        }
+        return parseFloat(newLevel.toFixed(2));
       });
-    }, 1000); // Update every second for a smoother effect
+
+      // Simulate soil moisture changes
+      setSoilMoisture(prev => {
+        let change = 0;
+        if (isPumpOn) {
+          // Moisture increases when pump is on
+          change = 0.5;
+        } else {
+          // Moisture decreases when pump is off (drying out)
+          change = -0.1;
+        }
+        const newMoisture = Math.max(20, Math.min(80, prev + change));
+        return parseFloat(newMoisture.toFixed(1));
+      });
+
+    }, 1000);
 
     return () => clearInterval(interval);
-  }, [isPumpOn, isAutoWatering, waterAmount]);
+  }, [isPumpOn]);
+
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -55,10 +96,10 @@ export default function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard 
             title="Soil Moisture"
-            value="45"
+            value={soilMoisture.toString()}
             unit="%"
             icon={<Droplets className="h-5 w-5" />}
-            description="Optimal range: 40-60%"
+            description="Auto-waters below 40%"
           />
           <StatsCard 
             title="Farmland Temperature"
@@ -75,10 +116,12 @@ export default function DashboardPage() {
             <PumpControls 
               isPumpOn={isPumpOn}
               setIsPumpOn={setIsPumpOn}
-              isAutoWatering={isAutoWatering}
-              setIsAutoWatering={setIsAutoWatering}
+              isScheduledWatering={isScheduledWatering}
+              setIsScheduledWatering={setIsScheduledWatering}
               waterAmount={waterAmount}
               setWaterAmount={setWaterAmount}
+              isFullyAuto={isFullyAuto}
+              setIsFullyAuto={setIsFullyAuto}
             />
             <RainPrediction />
         </div>
