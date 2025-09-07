@@ -45,8 +45,20 @@ const getWeatherForecast = ai.defineTool({
 },
 async ({ location }) => {
     const apiKey = process.env.WEATHER_API_KEY;
+    
+    // Fallback to mock data if API key is not present
     if (!apiKey) {
-      throw new Error('WEATHER_API_KEY is not set. Please add it to your .env file.');
+      console.warn("WEATHER_API_KEY is not set. Using mock data.");
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const currentDay = new Date().getDay();
+      const nextSevenDays = Array.from({length: 7}, (_, i) => days[(currentDay + i) % 7]);
+      return {
+          weeklyForecast: nextSevenDays.map((day, i) => ({
+            day,
+            rainProbability: Math.floor(Math.random() * 40),
+            weather: ['Partly Cloudy', 'Cloudy', 'Sunny'][i % 3],
+          })),
+      };
     }
 
     try {
@@ -62,6 +74,7 @@ async ({ location }) => {
       const { lat, lon } = geoData[0];
 
       // Step 2: Get 7-day forecast using latitude and longitude
+      // Note: onecall 3.0 is a subscription-based API. onecall 2.5 is used here.
       const forecastResponse = await fetch(`https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lon}&exclude=current,minutely,hourly,alerts&appid=${apiKey}&units=metric`);
       if (!forecastResponse.ok) {
           throw new Error(`Failed to fetch weather forecast: ${forecastResponse.statusText}`);
@@ -70,8 +83,8 @@ async ({ location }) => {
       
       const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-      const weeklyForecast = forecastData.daily.slice(0, 7).map((day: any, index: number) => {
-        const date = new Date((day.dt + forecastData.timezone_offset) * 1000);
+      const weeklyForecast = forecastData.daily.slice(0, 7).map((day: any) => {
+        const date = new Date(day.dt * 1000);
         const dayOfWeek = days[date.getUTCDay()];
         
         return {
@@ -85,17 +98,7 @@ async ({ location }) => {
 
     } catch (error: any) {
         console.error("Weather API call failed:", error.message);
-        // Fallback to mock data on error
-        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        const currentDay = new Date().getDay();
-        const nextSevenDays = Array.from({length: 7}, (_, i) => days[(currentDay + i) % 7]);
-        return {
-            weeklyForecast: nextSevenDays.map((day, i) => ({
-              day,
-              rainProbability: Math.floor(Math.random() * 40),
-              weather: ['Partly Cloudy', 'Cloudy', 'Sunny'][i % 3],
-            })),
-        };
+        throw new Error("Failed to retrieve real-time weather data. Please check the API key and location.");
     }
   }
 );
