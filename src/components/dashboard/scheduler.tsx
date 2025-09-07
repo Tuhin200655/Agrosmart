@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
 
 const reminderSchema = z.object({
   task: z.string().min(3, { message: "Task must be at least 3 characters." }),
@@ -35,7 +36,7 @@ const reminderSchema = z.object({
 });
 
 type ReminderFormValues = z.infer<typeof reminderSchema>;
-type Reminder = ReminderFormValues & { id: string };
+type Reminder = ReminderFormValues & { id: string; completed: boolean };
 
 export function Scheduler() {
   const [reminders, setReminders] = useState<Reminder[]>([]);
@@ -51,7 +52,7 @@ export function Scheduler() {
   });
 
   function onSubmit(data: ReminderFormValues) {
-    const newReminder: Reminder = { ...data, id: new Date().toISOString() };
+    const newReminder: Reminder = { ...data, id: new Date().toISOString(), completed: false };
     setReminders((prev) => [...prev, newReminder].sort((a, b) => a.date.getTime() - b.date.getTime()));
     toast({
       title: "Reminder Set!",
@@ -60,6 +61,10 @@ export function Scheduler() {
     setIsDialogOpen(false);
     form.reset();
   }
+
+  const handleReminderToggle = (id: string, completed: boolean) => {
+    setReminders(prev => prev.map(r => r.id === id ? { ...r, completed } : r));
+  };
 
   return (
     <Card>
@@ -155,13 +160,20 @@ export function Scheduler() {
                 <div className="space-y-4">
                     {reminders.map((reminder, index) => (
                         <React.Fragment key={reminder.id}>
-                            <div className="flex items-center justify-between">
-                                <div className="flex flex-col">
-                                    <p className="font-medium">{reminder.task}</p>
-                                    <p className="text-sm text-muted-foreground">{format(reminder.date, "PPP")}</p>
-                                </div>
-                                <div className="text-sm text-muted-foreground">
-                                    {format(reminder.date, "E, do MMM")}
+                            <div className="flex items-center gap-4">
+                                <Checkbox
+                                  id={reminder.id}
+                                  checked={reminder.completed}
+                                  onCheckedChange={(checked) => handleReminderToggle(reminder.id, !!checked)}
+                                />
+                                <div className="flex flex-1 items-center justify-between">
+                                    <div className={cn("flex flex-col", reminder.completed && "line-through text-muted-foreground")}>
+                                        <p className="font-medium">{reminder.task}</p>
+                                        <p className="text-sm">{format(reminder.date, "PPP")}</p>
+                                    </div>
+                                    <div className={cn("text-sm text-muted-foreground", reminder.completed && "line-through")}>
+                                        {format(reminder.date, "E, do MMM")}
+                                    </div>
                                 </div>
                             </div>
                             {index < reminders.length - 1 && <Separator />}
