@@ -238,6 +238,7 @@ export default function DashboardPage() {
             unit="%"
             icon={<Droplets className="h-5 w-5" />}
             description="Auto-waters below 40%"
+            status="online"
           />
           <StatsCard 
             title="Farmland Temperature"
@@ -245,6 +246,7 @@ export default function DashboardPage() {
             unit="°C"
             icon={<Thermometer className="h-5 w-5" />}
             description="Last updated just now"
+            status="online"
           />
           <div className="lg:col-span-2">
              <WaterTankLevel waterLevel={waterLevel} capacity={WATER_TANK_CAPACITY_L} />
