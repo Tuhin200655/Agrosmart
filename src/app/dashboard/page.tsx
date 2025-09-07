@@ -74,10 +74,10 @@ export default function DashboardPage() {
         let change = 0;
         if (isPumpOn) {
           // Moisture increases when pump is on
-          change = 0.5;
+          change = 0.1;
         } else {
           // Moisture decreases when pump is off (drying out)
-          change = -0.1;
+          change = -0.02;
         }
         const newMoisture = Math.max(20, Math.min(80, prev + change));
         return parseFloat(newMoisture.toFixed(1));
