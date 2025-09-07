@@ -15,6 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Scheduler } from '@/components/dashboard/scheduler';
 import { GovtSchemes } from '@/components/dashboard/govt-schemes';
 import { SolarPowerStatus } from '@/components/dashboard/solar-power-status';
+import { CropMoistureGuide } from '@/components/dashboard/crop-moisture-guide';
 
 const WATER_TANK_CAPACITY_L = 20000;
 const WATER_USAGE_L_PER_SECOND = 25;
@@ -263,9 +264,11 @@ export default function DashboardPage() {
               isPumpOn={isPumpOn}
             />
         </div>
-         <div className="grid gap-4 lg:grid-cols-1">
+         <div className="grid gap-4 lg:grid-cols-2">
             <GovtSchemes />
+            <CropMoistureGuide />
         </div>
       </main>
     </div>
   );
+}
