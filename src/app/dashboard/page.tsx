@@ -150,7 +150,7 @@ export default function DashboardPage() {
       setSoilMoisture(prev => {
         let change = 0;
         if (isPumpOn) {
-          change = 0.1;
+          change = 0.5;
         } else if (isRainingToday) {
           // Soil gets wetter when it's raining
           change = 0.08;
