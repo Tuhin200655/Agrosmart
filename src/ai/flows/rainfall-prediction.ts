@@ -52,13 +52,19 @@ async ({ location }) => {
     
     // Simulate some rain for London for demo purposes
     const isLondon = location.toLowerCase().includes('london');
+    
+    // Add randomness to London's rain forecast
+    const shouldItRain = isLondon && Math.random() > 0.5;
 
     return {
-        weeklyForecast: nextSevenDays.map((day, i) => ({
-          day,
-          rainProbability: isLondon && i < 2 ? 80 + i*10 : Math.floor(Math.random() * 40),
-          weather: isLondon && i < 2 ? 'Heavy Rain' : ['Partly Cloudy', 'Cloudy', 'Sunny'][i % 3],
-        })),
+        weeklyForecast: nextSevenDays.map((day, i) => {
+          const isRainyDay = shouldItRain && i < 2;
+          return {
+            day,
+            rainProbability: isRainyDay ? 80 + i*10 : Math.floor(Math.random() * 40),
+            weather: isRainyDay ? 'Heavy Rain' : ['Partly Cloudy', 'Cloudy', 'Sunny'][i % 3],
+          };
+        }),
     };
   }
 );
