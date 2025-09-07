@@ -17,7 +17,7 @@ import { GovtSchemes } from '@/components/dashboard/govt-schemes';
 import { SolarPowerStatus } from '@/components/dashboard/solar-power-status';
 import { CropMoistureGuide } from '@/components/dashboard/crop-moisture-guide';
 
-const WATER_TANK_CAPACITY_L = 20000;
+const WATER_TANK_CAPACITY_L = 30000;
 const WATER_USAGE_L_PER_SECOND = 25;
 const MOISTURE_THRESHOLD_LOW = 40;
 const MOISTURE_THRESHOLD_HIGH = 50;
@@ -32,7 +32,7 @@ export default function DashboardPage() {
   const [isPumpOn, setIsPumpOn] = useState(false);
   const [isScheduledWatering, setIsScheduledWatering] = useState(false);
   const [isFullyAuto, setIsFullyAuto] = useState(true);
-  const [waterAmount, setWaterAmount] = useState(50);
+  const [waterAmount, setWaterAmount] = useState(1000);
   const [rainPrediction, setRainPrediction] = useState<RainfallPredictionOutput | null>(null);
   const [batteryLevel, setBatteryLevel] = useState(85);
   const [isCharging, setIsCharging] = useState(true);

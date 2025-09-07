@@ -147,14 +147,14 @@ export function PumpControls({
                 <Droplet className="h-5 w-5 text-sky-500"/>
                 <Slider
                     id="water-amount"
-                    min={10}
-                    max={200}
-                    step={10}
+                    min={1000}
+                    max={20000}
+                    step={1000}
                     value={[waterAmount]}
                     onValueChange={(value) => setWaterAmount(value[0])}
                     disabled={isScheduledWatering || isFullyAuto || isWateringSkipped}
                 />
-                <span className="text-lg font-semibold w-20 text-right">{waterAmount}L</span>
+                <span className="text-lg font-semibold w-24 text-right">{waterAmount}L</span>
             </div>
             <Button onClick={handleScheduledWatering} disabled={isScheduledWatering || isFullyAuto || isWateringSkipped} className="w-full">
                 {isScheduledWatering ? "Watering..." : "Start Scheduled Watering"}
