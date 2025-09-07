@@ -134,9 +134,6 @@ export default function DashboardPage() {
         } else if (isRainingToday) {
           // Simulate faster rainwater harvesting during rain
           change = 0.15;
-        } else {
-           // Slower ambient rainwater harvesting
-          change = 0.01;
         }
         const newLevel = Math.max(0, Math.min(100, prev + change));
         // If tank is empty, turn off pump
