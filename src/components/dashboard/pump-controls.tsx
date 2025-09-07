@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { Power, Zap, Droplet, Bot, CloudDrizzle } from "lucide-react";
+import { Power, Zap, Droplet, Bot, CloudDrizzle, StopCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import React from "react";
 
@@ -63,16 +63,28 @@ export function PumpControls({
     });
   };
 
-  const handleScheduledWatering = () => {
-    setIsScheduledWatering(true);
-    setIsPumpOn(true);
-    if (isFullyAuto) {
-      setIsFullyAuto(false);
+  const handleScheduledWateringToggle = () => {
+    if (isScheduledWatering) {
+      // Stop the watering
+      setIsScheduledWatering(false);
+      setIsPumpOn(false);
+      toast({
+        title: "Scheduled Watering Stopped",
+        description: "You have manually stopped the watering cycle.",
+        variant: "destructive",
+      });
+    } else {
+      // Start the watering
+      setIsScheduledWatering(true);
+      setIsPumpOn(true);
+      if (isFullyAuto) {
+        setIsFullyAuto(false);
+      }
+      toast({
+        title: "Scheduled Watering Started",
+        description: `Pump will deliver ${waterAmount}L of water.`,
+      });
     }
-    toast({
-      title: "Scheduled Watering Started",
-      description: `Pump will deliver ${waterAmount}L of water.`,
-    });
   };
 
   const handleFullyAutoToggle = (checked: boolean) => {
@@ -120,7 +132,7 @@ export function PumpControls({
             id="fully-auto-toggle"
             checked={isFullyAuto}
             onCheckedChange={handleFullyAutoToggle}
-            disabled={isWateringSkipped}
+            disabled={isScheduledWatering || isWateringSkipped}
             className="data-[state=checked]:bg-accent"
           />
         </div>
@@ -156,8 +168,13 @@ export function PumpControls({
                 />
                 <span className="text-lg font-semibold w-24 text-right">{waterAmount}L</span>
             </div>
-            <Button onClick={handleScheduledWatering} disabled={isScheduledWatering || isFullyAuto || isWateringSkipped} className="w-full">
-                {isScheduledWatering ? "Watering..." : "Start Scheduled Watering"}
+            <Button 
+                onClick={handleScheduledWateringToggle} 
+                disabled={isFullyAuto || isWateringSkipped} 
+                className="w-full"
+                variant={isScheduledWatering ? "destructive" : "default"}
+            >
+                {isScheduledWatering ? <><StopCircle className="mr-2 h-4 w-4" />Stop Watering</> : "Start Scheduled Watering"}
             </Button>
         </div>
       </CardContent>
