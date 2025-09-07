@@ -1,18 +1,23 @@
 "use client";
 
 import { useState, useEffect, useRef } from 'react';
-import { Thermometer, Droplets } from 'lucide-react';
+import { Thermometer, Droplets, CloudDrizzle } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { StatsCard } from '@/components/dashboard/stats-card';
 import { WaterTankLevel } from '@/components/dashboard/water-tank-level';
 import { PumpControls } from '@/components/dashboard/pump-controls';
 import { RainPrediction } from '@/components/dashboard/rain-prediction';
 import { Reports } from '@/components/dashboard/reports';
+import { getRainPrediction } from './actions';
+import type { RainfallPredictionOutput } from '@/ai/flows/rainfall-prediction';
+import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const WATER_TANK_CAPACITY_L = 20000;
 const WATER_USAGE_L_PER_SECOND = 25;
 const MOISTURE_THRESHOLD_LOW = 40;
 const MOISTURE_THRESHOLD_HIGH = 50;
+const RAIN_PROBABILITY_THRESHOLD = 50;
 
 // Assume a timer-based system waters for 5 minutes (300 seconds) every day.
 const TIMER_BASED_WATERING_SECONDS_PER_DAY = 300;
@@ -24,6 +29,7 @@ export default function DashboardPage() {
   const [isScheduledWatering, setIsScheduledWatering] = useState(false);
   const [isFullyAuto, setIsFullyAuto] = useState(true);
   const [waterAmount, setWaterAmount] = useState(50);
+  const [rainPrediction, setRainPrediction] = useState<RainfallPredictionOutput | null>(null);
   
   // Reporting state
   const [totalWaterConsumed, setTotalWaterConsumed] = useState(0);
@@ -31,37 +37,76 @@ export default function DashboardPage() {
   const [timerBasedWatering, setTimerBasedWatering] = useState(0);
   
   const wasPumpOn = useRef(false);
+  const { toast } = useToast();
+  const wateringSkippedNotified = useRef(false);
 
-  // Effect for fully automatic mode based on soil moisture
+  const isWateringSkipped = (rainPrediction?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
+
+  // Effect to fetch rain prediction periodically
+  useEffect(() => {
+    const fetchPrediction = async () => {
+      // Using 'London' for demo purposes as the mock returns high probability
+      const result = await getRainPrediction({ location: 'London' });
+      if (result.data) {
+        setRainPrediction(result.data);
+      }
+    };
+    fetchPrediction();
+    const interval = setInterval(fetchPrediction, 60000); // Refresh every minute
+    return () => clearInterval(interval);
+  }, []);
+
+  // Effect for fully automatic mode based on soil moisture and rain prediction
   useEffect(() => {
     if (isFullyAuto && !isScheduledWatering) {
+      if (isWateringSkipped) {
+        if (isPumpOn) setIsPumpOn(false);
+        if (!wateringSkippedNotified.current) {
+            toast({
+                title: "Watering Skipped",
+                description: `High chance of rain (${rainPrediction?.rainProbability}%), so automatic watering is paused.`,
+            });
+            wateringSkippedNotified.current = true;
+        }
+        return;
+      } else {
+        wateringSkippedNotified.current = false;
+      }
+      
       if (soilMoisture < MOISTURE_THRESHOLD_LOW && !isPumpOn) {
         setIsPumpOn(true);
       } else if (soilMoisture >= MOISTURE_THRESHOLD_HIGH && isPumpOn) {
         setIsPumpOn(false);
       }
     }
-  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering]);
+  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering, isWateringSkipped, rainPrediction?.rainProbability, toast]);
   
   // Effect for scheduled watering (delivering a set amount)
   useEffect(() => {
-    let timeout: NodeJS.Timeout;
-    if (isScheduledWatering && waterAmount > 0) {
-      const scheduledAmountToDeliver = waterAmount;
-      let waterDelivered = 0;
-  
-      const interval = setInterval(() => {
-        waterDelivered += WATER_USAGE_L_PER_SECOND;
-        if (waterDelivered >= scheduledAmountToDeliver) {
-          setIsScheduledWatering(false);
-          setIsPumpOn(false);
-          clearInterval(interval);
-        }
-      }, 1000);
-  
-      return () => clearInterval(interval);
+    if (!isScheduledWatering || waterAmount <= 0) return;
+
+    if (isWateringSkipped) {
+      toast({
+          title: "Scheduled Watering Canceled",
+          description: `High chance of rain (${rainPrediction?.rainProbability}%), so the scheduled watering was canceled.`
+      });
+      setIsScheduledWatering(false);
+      setIsPumpOn(false);
+      return;
     }
-  }, [isScheduledWatering, waterAmount]);
+
+    let waterDelivered = 0;
+    const interval = setInterval(() => {
+      waterDelivered += WATER_USAGE_L_PER_SECOND;
+      if (waterDelivered >= waterAmount) {
+        setIsScheduledWatering(false);
+        setIsPumpOn(false);
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [isScheduledWatering, waterAmount, isWateringSkipped, rainPrediction?.rainProbability, toast]);
 
   // Main simulation loop for water level and soil moisture
   useEffect(() => {
@@ -129,6 +174,15 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <DashboardHeader />
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
+        {isWateringSkipped && (
+            <Alert className="bg-accent/20 border-accent/50">
+                <CloudDrizzle className="h-4 w-4" />
+                <AlertTitle>Watering Paused</AlertTitle>
+                <AlertDescription>
+                    Due to a high chance of rain ({rainPrediction?.rainProbability}%), the irrigation system is currently paused to conserve water.
+                </AlertDescription>
+            </Alert>
+        )}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard 
             title="Soil Moisture"
@@ -158,6 +212,7 @@ export default function DashboardPage() {
               setWaterAmount={setWaterAmount}
               isFullyAuto={isFullyAuto}
               setIsFullyAuto={setIsFullyAuto}
+              isWateringSkipped={isWateringSkipped}
             />
             <RainPrediction />
         </div>

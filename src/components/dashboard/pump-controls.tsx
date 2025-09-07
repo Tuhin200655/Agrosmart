@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { Power, Zap, Droplet, Bot } from "lucide-react";
+import { Power, Zap, Droplet, Bot, CloudDrizzle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import React from "react";
 
@@ -19,6 +19,7 @@ interface PumpControlsProps {
     setWaterAmount: Dispatch<SetStateAction<number>>;
     isFullyAuto: boolean;
     setIsFullyAuto: Dispatch<SetStateAction<boolean>>;
+    isWateringSkipped: boolean;
 }
 
 export function PumpControls({ 
@@ -29,7 +30,8 @@ export function PumpControls({
     waterAmount, 
     setWaterAmount,
     isFullyAuto,
-    setIsFullyAuto
+    setIsFullyAuto,
+    isWateringSkipped,
 }: PumpControlsProps) {
   const { toast } = useToast();
   const prevIsScheduledWatering = React.useRef(isScheduledWatering);
@@ -63,6 +65,9 @@ export function PumpControls({
   const handleScheduledWatering = () => {
     setIsScheduledWatering(true);
     setIsPumpOn(true);
+    if (isFullyAuto) {
+      setIsFullyAuto(false);
+    }
     toast({
       title: "Scheduled Watering Started",
       description: `Pump will deliver ${waterAmount}L of water.`,
@@ -111,6 +116,7 @@ export function PumpControls({
             id="fully-auto-toggle"
             checked={isFullyAuto}
             onCheckedChange={handleFullyAutoToggle}
+            disabled={isWateringSkipped}
             className="data-[state=checked]:bg-accent"
           />
         </div>
@@ -124,7 +130,7 @@ export function PumpControls({
             id="manual-pump-toggle"
             checked={isManualControlActive}
             onCheckedChange={handleManualToggle}
-            disabled={isScheduledWatering || isFullyAuto}
+            disabled={isScheduledWatering || isFullyAuto || isWateringSkipped}
           />
         </div>
 
@@ -142,11 +148,11 @@ export function PumpControls({
                     step={10}
                     value={[waterAmount]}
                     onValueChange={(value) => setWaterAmount(value[0])}
-                    disabled={isScheduledWatering || isFullyAuto}
+                    disabled={isScheduledWatering || isFullyAuto || isWateringSkipped}
                 />
                 <span className="text-lg font-semibold w-20 text-right">{waterAmount}L</span>
             </div>
-            <Button onClick={handleScheduledWatering} disabled={isScheduledWatering || isFullyAuto} className="w-full">
+            <Button onClick={handleScheduledWatering} disabled={isScheduledWatering || isFullyAuto || isWateringSkipped} className="w-full">
                 {isScheduledWatering ? "Watering..." : "Start Scheduled Watering"}
             </Button>
         </div>
