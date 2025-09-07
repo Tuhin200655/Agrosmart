@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-export function AquaWiseLogo(props: SVGProps<SVGSVGElement>) {
+export function AgroSmartLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       width="1em"

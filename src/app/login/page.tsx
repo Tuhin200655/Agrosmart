@@ -23,7 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AquaWiseLogo } from "@/components/aquawise-logo";
+import { AgroSmartLogo } from "@/components/agrosmart-logo";
 import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
@@ -60,7 +60,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-            <AquaWiseLogo className="h-12 w-12" />
+            <AgroSmartLogo className="h-12 w-12" />
           </div>
           <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
           <CardDescription>
