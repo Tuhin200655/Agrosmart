@@ -8,6 +8,7 @@ import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Power, Zap, Droplet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import React from "react";
 
 interface PumpControlsProps {
     isPumpOn: boolean;
@@ -27,6 +28,17 @@ export function PumpControls({
     setWaterAmount 
 }: PumpControlsProps) {
   const { toast } = useToast();
+  const prevIsAutoWatering = React.useRef(isAutoWatering);
+
+  React.useEffect(() => {
+    if (prevIsAutoWatering.current && !isAutoWatering) {
+        toast({
+            title: "Automated Watering Complete",
+            description: `Pump has stopped after delivering the set amount of water.`,
+        });
+    }
+    prevIsAutoWatering.current = isAutoWatering;
+  }, [isAutoWatering, toast, waterAmount]);
 
   const handleManualToggle = (checked: boolean) => {
     setIsPumpOn(checked);
@@ -43,15 +55,6 @@ export function PumpControls({
       title: "Automated Watering Started",
       description: `Pump will deliver ${waterAmount}L of water.`,
     });
-
-    setTimeout(() => {
-      setIsAutoWatering(false);
-      setIsPumpOn(false);
-      toast({
-        title: "Automated Watering Complete",
-        description: `Pump has stopped after delivering ${waterAmount}L of water.`,
-      });
-    }, 5000); // Mock duration
   };
 
   return (
