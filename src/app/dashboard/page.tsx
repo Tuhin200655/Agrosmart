@@ -68,13 +68,6 @@ export default function DashboardPage() {
     if (isFullyAuto && !isScheduledWatering) {
       if (isRainingToday) {
         if (isPumpOn) setIsPumpOn(false); // Stop pump if it's raining now
-        if (!wateringSkippedNotified.current) {
-            toast({
-                title: "Watering Paused",
-                description: `It's currently raining, so automatic watering is paused.`,
-            });
-            wateringSkippedNotified.current = true;
-        }
         return; // Don't start watering if it's raining
       }
 
@@ -222,15 +215,6 @@ export default function DashboardPage() {
     <div className="flex min-h-screen w-full flex-col">
       <DashboardHeader />
       <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
-        {isRainingToday && (
-            <Alert className="bg-sky-500/20 border-sky-500/50 text-sky-200">
-                <CloudDrizzle className="h-4 w-4 text-sky-300" />
-                <AlertTitle>It's Raining!</AlertTitle>
-                <AlertDescription>
-                    The irrigation system is paused to conserve water. Rainwater harvesting is active.
-                </AlertDescription>
-            </Alert>
-        )}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard 
             title="Soil Moisture"
@@ -285,4 +269,3 @@ export default function DashboardPage() {
       </main>
     </div>
   );
-}
