@@ -37,7 +37,7 @@ export function Reports({ totalWaterConsumed, estimatedWaterSaved, systemRuns }:
     const monthlyData = getReportData("monthly");
 
     return (
-        <Card>
+        <Card className="lg:col-span-2">
             <Tabs value={timeframe} onValueChange={(value) => setTimeframe(value as "weekly" | "monthly")}>
                 <CardHeader>
                     <div className="flex items-center justify-between">
