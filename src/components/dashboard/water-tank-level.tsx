@@ -1,24 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Container } from "lucide-react";
 
-export function WaterTankLevel() {
-  const [waterLevel, setWaterLevel] = useState(0);
+interface WaterTankLevelProps {
+  waterLevel: number;
+}
 
-  useEffect(() => {
-    // Simulate real-time data fetching
-    setWaterLevel(75);
-    const interval = setInterval(() => {
-      setWaterLevel(prev => {
-        const change = (Math.random() - 0.5) * 2;
-        const newLevel = Math.max(0, Math.min(100, prev + change));
-        return parseFloat(newLevel.toFixed(1));
-      });
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
+export function WaterTankLevel({ waterLevel }: WaterTankLevelProps) {
 
   const getWaterLevelColor = () => {
     if (waterLevel < 20) return "bg-destructive/80";
@@ -45,7 +34,7 @@ export function WaterTankLevel() {
           ></div>
         </div>
         <div className="text-center">
-            <p className="text-5xl font-bold font-headline">{waterLevel}%</p>
+            <p className="text-5xl font-bold font-headline">{waterLevel.toFixed(1)}%</p>
             <p className="text-muted-foreground">{waterLevelLiters}L / 5000L</p>
         </div>
       </CardContent>

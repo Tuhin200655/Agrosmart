@@ -1,3 +1,6 @@
+"use client";
+
+import { useState, useEffect } from 'react';
 import { Thermometer, Droplets } from 'lucide-react';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { StatsCard } from '@/components/dashboard/stats-card';
@@ -6,6 +9,31 @@ import { PumpControls } from '@/components/dashboard/pump-controls';
 import { RainPrediction } from '@/components/dashboard/rain-prediction';
 
 export default function DashboardPage() {
+  const [waterLevel, setWaterLevel] = useState(75);
+  const [isPumpOn, setIsPumpOn] = useState(false);
+  const [isAutoWatering, setIsAutoWatering] = useState(false);
+  const [waterAmount, setWaterAmount] = useState(50);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setWaterLevel(prev => {
+        let change;
+        if (isPumpOn) {
+          // Water decreases faster when pump is on
+          change = -0.5;
+        } else {
+          // Simulates rainwater harvesting, level increases slowly
+          // and has some random fluctuation
+          change = (Math.random() - 0.4) * 0.5;
+        }
+        const newLevel = Math.max(0, Math.min(100, prev + change));
+        return parseFloat(newLevel.toFixed(1));
+      });
+    }, 1000); // Update every second for a smoother effect
+    return () => clearInterval(interval);
+  }, [isPumpOn]);
+
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <DashboardHeader />
@@ -26,11 +54,18 @@ export default function DashboardPage() {
             description="Last updated just now"
           />
           <div className="lg:col-span-2">
-             <WaterTankLevel />
+             <WaterTankLevel waterLevel={waterLevel} />
           </div>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-            <PumpControls />
+            <PumpControls 
+              isPumpOn={isPumpOn}
+              setIsPumpOn={setIsPumpOn}
+              isAutoWatering={isAutoWatering}
+              setIsAutoWatering={setIsAutoWatering}
+              waterAmount={waterAmount}
+              setWaterAmount={setWaterAmount}
+            />
             <RainPrediction />
         </div>
       </main>

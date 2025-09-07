@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -9,10 +9,23 @@ import { Button } from "@/components/ui/button";
 import { Power, Zap, Droplet } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-export function PumpControls() {
-  const [isPumpOn, setIsPumpOn] = useState(false);
-  const [waterAmount, setWaterAmount] = useState(50);
-  const [isAutoWatering, setIsAutoWatering] = useState(false);
+interface PumpControlsProps {
+    isPumpOn: boolean;
+    setIsPumpOn: Dispatch<SetStateAction<boolean>>;
+    isAutoWatering: boolean;
+    setIsAutoWatering: Dispatch<SetStateAction<boolean>>;
+    waterAmount: number;
+    setWaterAmount: Dispatch<SetStateAction<number>>;
+}
+
+export function PumpControls({ 
+    isPumpOn, 
+    setIsPumpOn, 
+    isAutoWatering, 
+    setIsAutoWatering, 
+    waterAmount, 
+    setWaterAmount 
+}: PumpControlsProps) {
   const { toast } = useToast();
 
   const handleManualToggle = (checked: boolean) => {
