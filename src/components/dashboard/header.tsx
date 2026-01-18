@@ -11,15 +11,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AgroSmartLogo } from "@/components/agrosmart-logo";
-import { LifeBuoy, LogOut, Settings, User } from 'lucide-react';
+import { LifeBuoy, LogOut, Settings, User, Wallet } from 'lucide-react';
 
 export function DashboardHeader() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
       <Link href="/dashboard" className="flex items-center gap-2">
-        <AgroSmartLogo className="h-8 w-8 text-primary" />
-        <span className="text-lg font-semibold font-headline">AgroSmart</span>
+        <Wallet className="h-8 w-8 text-primary" />
+        <span className="text-lg font-semibold font-headline">SmartSplit</span>
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
