@@ -1,6 +1,6 @@
 import type { SVGProps } from 'react';
 
-export function AgroSmartLogo(props: SVGProps<SVGSVGElement>) {
+export function SmartSplitterLogo(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       width="1em"
