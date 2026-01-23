@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,7 +24,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AgroSmartLogo } from "@/components/agrosmart-logo";
 import { useToast } from "@/hooks/use-toast";
 
 const registerSchema = z.object({
@@ -47,14 +47,32 @@ export default function RegisterPage() {
     },
   });
 
-  const onSubmit = (data: RegisterFormValues) => {
-    // Mock registration logic
-    console.log("Registration data:", data);
-    toast({
-      title: "Account Created",
-      description: "You can now log in with your new account.",
-    });
-    router.push("/login");
+  const onSubmit = async (data: RegisterFormValues) => {
+    try {
+      const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Registration failed');
+      }
+
+      toast({
+        title: "Account Created",
+        description: "You can now log in with your new account.",
+      });
+      router.push("/login");
+    } catch (error: any) {
+      toast({
+        title: "Registration Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -62,11 +80,11 @@ export default function RegisterPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-            <AgroSmartLogo className="h-12 w-12" />
+            <Wallet className="h-12 w-12 text-primary" />
           </div>
           <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
           <CardDescription>
-            Join AgroSmart to manage your smart irrigation system.
+            Join Smart Expense Splitter to manage your group expenses.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -111,7 +129,7 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
+              <Button type="submit" className="w-full">
                 Create Account
               </Button>
             </form>
@@ -120,7 +138,7 @@ export default function RegisterPage() {
         <CardContent className="mt-4">
           <div className="text-center text-sm">
             Already have an account?{" "}
-            <Link href="/login" className="underline text-accent">
+            <Link href="/login" className="underline text-primary">
               Log in
             </Link>
           </div>
