@@ -1,282 +1,279 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
-import { Thermometer, Droplets, CloudDrizzle } from 'lucide-react';
-import { DashboardHeader } from '@/components/dashboard/header';
-import { StatsCard } from '@/components/dashboard/stats-card';
-import { WaterTankLevel } from '@/components/dashboard/water-tank-level';
-import { PumpControls } from '@/components/dashboard/pump-controls';
-import { RainPrediction } from '@/components/dashboard/rain-prediction';
-import { Reports } from '@/components/dashboard/reports';
-import { getRainPrediction } from './actions';
-import type { RainfallPredictionOutput } from '@/ai/flows/rainfall-prediction';
-import { useToast } from '@/hooks/use-toast';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Scheduler } from '@/components/dashboard/scheduler';
-import { GovtSchemes } from '@/components/dashboard/govt-schemes';
-import { SolarPowerStatus } from '@/components/dashboard/solar-power-status';
-import { CropMoistureGuide } from '@/components/dashboard/crop-moisture-guide';
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Plus, Users, Wallet } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
 
-const WATER_TANK_CAPACITY_L = 30000;
-const WATER_USAGE_L_PER_SECOND = 25;
-const MOISTURE_THRESHOLD_LOW = 40;
-const MOISTURE_THRESHOLD_HIGH = 50;
-const RAIN_PROBABILITY_THRESHOLD = 50;
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
 
-// Assume a timer-based system waters for 5 minutes (300 seconds) every day.
-const TIMER_BASED_WATERING_SECONDS_PER_DAY = 300;
+interface Group {
+  _id: string;
+  name: string;
+  description?: string;
+  currency: string;
+  members: any[];
+}
+
+const createGroupSchema = z.object({
+  name: z.string().min(1, "Group name is required"),
+  description: z.string().optional(),
+  currency: z.string().default('USD'),
+});
+
+type CreateGroupValues = z.infer<typeof createGroupSchema>;
 
 export default function DashboardPage() {
-  const [waterLevel, setWaterLevel] = useState(75);
-  const [soilMoisture, setSoilMoisture] = useState(45);
-  const [isPumpOn, setIsPumpOn] = useState(false);
-  const [isScheduledWatering, setIsScheduledWatering] = useState(false);
-  const [isFullyAuto, setIsFullyAuto] = useState(true);
-  const [waterAmount, setWaterAmount] = useState(1000);
-  const [rainPrediction, setRainPrediction] = useState<RainfallPredictionOutput | null>(null);
-  const [batteryLevel, setBatteryLevel] = useState(85);
-  const [isCharging, setIsCharging] = useState(true);
-  
-  // Reporting state
-  const [totalWaterConsumed, setTotalWaterConsumed] = useState(0);
-  const [systemRuns, setSystemRuns] = useState(0);
-  const [timerBasedWatering, setTimerBasedWatering] = useState(0);
-  
-  const wasPumpOn = useRef(false);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const router = useRouter();
   const { toast } = useToast();
-  const wateringSkippedNotified = useRef(false);
-  const isRainingNotified = useRef(false);
 
+  const form = useForm<CreateGroupValues>({
+    resolver: zodResolver(createGroupSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      currency: "USD",
+    },
+  });
 
-  // Using a more explicit name for the "raining" state
-  const isRainingToday = (rainPrediction?.weeklyForecast[0]?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
-  const isRainingTomorrow = (rainPrediction?.weeklyForecast[1]?.rainProbability ?? 0) > RAIN_PROBABILITY_THRESHOLD;
-
-  // Effect to fetch rain prediction periodically
-  useEffect(() => {
-    const fetchPrediction = async () => {
-      // Using 'London' for demo purposes as the mock returns high probability
-      const result = await getRainPrediction({ location: 'London' });
-      if (result.data) {
-        setRainPrediction(result.data);
+  const fetchGroups = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
       }
-    };
-    fetchPrediction();
-    const interval = setInterval(fetchPrediction, 60000 * 5); // Refresh every 5 minutes
-    return () => clearInterval(interval);
+
+      const res = await fetch('/api/groups', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (res.status === 401) {
+        router.push('/login');
+        return;
+      }
+
+      const data = await res.json();
+      if (res.ok) {
+        setGroups(data.groups);
+      } else {
+        toast({
+            title: "Error",
+            description: data.error || "Failed to fetch groups",
+            variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error(error);
+      toast({
+          title: "Error",
+          description: "Something went wrong",
+          variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchGroups();
   }, []);
 
-  // Effect for fully automatic mode based on soil moisture and rain prediction
-  useEffect(() => {
-    if (isFullyAuto && !isScheduledWatering) {
-      if (isRainingToday) {
-        if (isPumpOn) setIsPumpOn(false); // Stop pump if it's raining now
-        if (!isRainingNotified.current) {
-            toast({
-                title: "It's Raining!",
-                description: `The irrigation system is paused to conserve water.`,
-            });
-            isRainingNotified.current = true;
-        }
-        return; // Don't start watering if it's raining
-      }
-
-      // Reset raining notification flag when it stops raining
-      isRainingNotified.current = false;
-
-      if (isRainingTomorrow) {
-        if (isPumpOn) setIsPumpOn(false); // Stop pump if rain is expected tomorrow
-        if (!wateringSkippedNotified.current) {
-            toast({
-                title: "Watering Skipped",
-                description: `High chance of rain tomorrow (${rainPrediction?.weeklyForecast[1]?.rainProbability}%), so watering is skipped today.`,
-            });
-            wateringSkippedNotified.current = true;
-        }
-        return; // Skip watering if rain is expected tomorrow
-      }
-
-      // If no rain, reset notification flag
-      wateringSkippedNotified.current = false;
-      
-      if (soilMoisture < MOISTURE_THRESHOLD_LOW && !isPumpOn) {
-        setIsPumpOn(true);
-      } else if (soilMoisture >= MOISTURE_THRESHOLD_HIGH && isPumpOn) {
-        setIsPumpOn(false);
-      }
-    }
-  }, [soilMoisture, isFullyAuto, isPumpOn, isScheduledWatering, isRainingToday, isRainingTomorrow, rainPrediction, toast]);
-  
-  // Effect for scheduled watering (delivering a set amount)
-  useEffect(() => {
-    if (!isScheduledWatering || waterAmount <= 0) return;
-
-    if (isRainingToday || isRainingTomorrow) {
-      toast({
-          title: "Scheduled Watering Canceled",
-          description: `High chance of rain today or tomorrow, so the scheduled watering was canceled.`
-      });
-      setIsScheduledWatering(false);
-      setIsPumpOn(false);
-      return;
-    }
-
-    let waterDelivered = 0;
-    const interval = setInterval(() => {
-      waterDelivered += WATER_USAGE_L_PER_SECOND;
-      if (waterDelivered >= waterAmount) {
-        setIsScheduledWatering(false);
-        setIsPumpOn(false);
-        clearInterval(interval);
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isScheduledWatering, waterAmount, isRainingToday, isRainingTomorrow, toast]);
-
-  // Main simulation loop for water level, soil moisture, and battery
-  useEffect(() => {
-    const interval = setInterval(() => {
-      // Simulate water tank level changes
-      setWaterLevel(prev => {
-        let change = 0;
-        if (isPumpOn) {
-          const levelChange = (WATER_USAGE_L_PER_SECOND / WATER_TANK_CAPACITY_L) * 100;
-          change = -levelChange;
-        } else if (isRainingToday) {
-          // Simulate faster rainwater harvesting during rain
-          change = 0.15;
-        }
-        const newLevel = Math.max(0, Math.min(100, prev + change));
-        // If tank is empty, turn off pump
-        if (newLevel === 0) {
-          setIsPumpOn(false);
-        }
-        return parseFloat(newLevel.toFixed(2));
+  const onSubmit = async (data: CreateGroupValues) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('/api/groups', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(data),
       });
 
-      // Simulate soil moisture changes
-      setSoilMoisture(prev => {
-        let change = 0;
-        if (isPumpOn) {
-          change = 0.5;
-        } else if (isRainingToday) {
-          // Soil gets wetter when it's raining
-          change = 0.08;
-        }
-        else {
-          // Soil dries out slowly
-          change = -0.02;
-        }
-        const newMoisture = Math.max(20, Math.min(95, prev + change));
-        return parseFloat(newMoisture.toFixed(1));
-      });
-      
-      // Simulate battery level changes
-      setBatteryLevel(prev => {
-        let change = 0;
-        if (isCharging) {
-          change = 0.05; // Charging rate
-        }
-        if (isPumpOn) {
-          change -= 0.1; // Discharging rate when pump is on
-        }
-        const newLevel = Math.max(0, Math.min(100, prev + change));
-        if (newLevel === 0) {
-          setIsPumpOn(false); // Turn off pump if battery is dead
-        }
-        return parseFloat(newLevel.toFixed(2));
-      });
+      const result = await res.json();
 
-      // Simulate day/night cycle for charging
-      const hour = new Date().getHours();
-      setIsCharging(hour >= 6 && hour < 18 && !isRainingToday);
-
-      // Simulate timer-based watering for comparison
-      setTimerBasedWatering(prev => prev + (TIMER_BASED_WATERING_SECONDS_PER_DAY / (24 * 60 * 60)) * WATER_USAGE_L_PER_SECOND);
-
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isPumpOn, isRainingToday, isCharging]);
-  
-  // Effect for reporting
-  useEffect(() => {
-    // Track water consumption when pump is on
-    if (isPumpOn) {
-      const consumptionInterval = setInterval(() => {
-        setTotalWaterConsumed(prev => prev + WATER_USAGE_L_PER_SECOND);
-      }, 1000);
-      return () => clearInterval(consumptionInterval);
+      if (res.ok) {
+        toast({
+          title: "Success",
+          description: "Group created successfully",
+        });
+        setIsCreateOpen(false);
+        form.reset();
+        fetchGroups();
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to create group",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+        toast({
+            title: "Error",
+            description: "Something went wrong",
+            variant: "destructive"
+        });
     }
-  }, [isPumpOn]);
+  };
 
-  useEffect(() => {
-    // Track number of times the system runs
-    if (isPumpOn && !wasPumpOn.current) {
-      setSystemRuns(prev => prev + 1);
-    }
-    wasPumpOn.current = isPumpOn;
-  }, [isPumpOn]);
+  const handleLogout = () => {
+      localStorage.removeItem('token');
+      router.push('/login');
+  };
 
-  const estimatedWaterSaved = Math.max(0, timerBasedWatering - totalWaterConsumed);
+  if (isLoading) {
+    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+  }
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-      <DashboardHeader />
-      <main className="flex flex-1 flex-col gap-4 p-4 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatsCard 
-            title="Soil Moisture"
-            value={soilMoisture.toString()}
-            unit="%"
-            icon={<Droplets className="h-5 w-5" />}
-            description="Auto-waters below 40%"
-            status="online"
-          />
-          <StatsCard 
-            title="Farmland Temperature"
-            value="24"
-            unit="°C"
-            icon={<Thermometer className="h-5 w-5" />}
-            description="Last updated just now"
-            status="online"
-          />
-          <div className="lg:col-span-2">
-             <WaterTankLevel waterLevel={waterLevel} capacity={WATER_TANK_CAPACITY_L} />
+    <div className="flex min-h-screen w-full flex-col bg-muted/40">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 justify-between">
+         <div className="flex items-center gap-2 font-semibold">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                <Wallet className="h-4 w-4 text-primary" />
+            </div>
+            <span>Smart Expense Splitter</span>
+         </div>
+         <Button variant="ghost" onClick={handleLogout}>Logout</Button>
+      </header>
+      <main className="flex flex-1 flex-col gap-4 p-4 md:p-8">
+        <div className="flex items-center justify-between">
+           <h1 className="text-2xl font-bold tracking-tight">Your Groups</h1>
+           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-2">
+                   <Plus className="h-4 w-4" /> Create Group
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Create New Group</DialogTitle>
+                  <DialogDescription>
+                    Start a new group to track expenses with friends.
+                  </DialogDescription>
+                </DialogHeader>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Group Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Summer Trip 2024" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description (Optional)</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Expenses for our trip" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name="currency"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Currency</FormLabel>
+                          <FormControl>
+                            <Input placeholder="USD" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <DialogFooter>
+                      <Button type="submit">Create Group</Button>
+                    </DialogFooter>
+                  </form>
+                </Form>
+              </DialogContent>
+           </Dialog>
+        </div>
+
+        {groups.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed shadow-sm p-8 text-center">
+            <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+                <Users className="h-10 w-10 text-muted-foreground" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold">No groups yet</h3>
+            <p className="mb-4 text-sm text-muted-foreground">
+              Create a group to start tracking expenses.
+            </p>
+            <Button onClick={() => setIsCreateOpen(true)}>Create Group</Button>
           </div>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-            <PumpControls 
-              isPumpOn={isPumpOn}
-              setIsPumpOn={setIsPumpOn}
-              isScheduledWatering={isScheduledWatering}
-              setIsScheduledWatering={setIsScheduledWatering}
-              waterAmount={waterAmount}
-              setWaterAmount={setWaterAmount}
-              isFullyAuto={isFullyAuto}
-              setIsFullyAuto={setIsFullyAuto}
-              isWateringSkipped={isRainingToday || isRainingTomorrow || batteryLevel < 20}
-            />
-            <RainPrediction />
-        </div>
-        <div className="grid gap-4 lg:grid-cols-3">
-            <Reports 
-                totalWaterConsumed={totalWaterConsumed}
-                estimatedWaterSaved={estimatedWaterSaved}
-                systemRuns={systemRuns}
-            />
-            <Scheduler />
-            <SolarPowerStatus 
-              batteryLevel={batteryLevel}
-              isCharging={isCharging}
-              isPumpOn={isPumpOn}
-            />
-        </div>
-         <div className="grid gap-4 lg:grid-cols-2">
-            <GovtSchemes />
-            <CropMoistureGuide />
-        </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+             {groups.map((group) => (
+                <Link key={group._id} href={`/groups/${group._id}`}>
+                  <Card className="hover:bg-muted/50 transition-colors cursor-pointer">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">
+                        {group.name}
+                      </CardTitle>
+                      <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">{group.currency}</div>
+                      <p className="text-xs text-muted-foreground">
+                        {group.members.length} members
+                      </p>
+                      {group.description && (
+                          <p className="text-xs text-muted-foreground mt-2 truncate">
+                              {group.description}
+                          </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Link>
+             ))}
+          </div>
+        )}
       </main>
     </div>
   );
