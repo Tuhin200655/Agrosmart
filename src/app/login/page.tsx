@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AgroSmartLogo } from "@/components/agrosmart-logo";
 import { useToast } from "@/hooks/use-toast";
+import { Banknote } from "lucide-react";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
@@ -45,26 +45,47 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = (data: LoginFormValues) => {
-    // Mock login logic
-    console.log("Login data:", data);
-    toast({
-      title: "Login Successful",
-      description: "Welcome back!",
-    });
-    router.push("/dashboard");
+  const onSubmit = async (data: LoginFormValues) => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.error || 'Login failed');
+      }
+
+      localStorage.setItem('token', json.token);
+      localStorage.setItem('user', JSON.stringify(json.user));
+
+      toast({
+        title: "Login Successful",
+        description: "Welcome back!",
+      });
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Login Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
+    <div className="flex min-h-screen items-center justify-center p-4 bg-slate-50">
+      <Card className="w-full max-w-sm shadow-lg">
         <CardHeader className="text-center">
-          <div className="mb-4 flex justify-center">
-            <AgroSmartLogo className="h-12 w-12" />
+          <div className="mb-4 flex justify-center text-primary">
+            <Banknote className="h-12 w-12" />
           </div>
-          <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
+          <CardTitle className="text-2xl font-bold">Smart Expense Splitter</CardTitle>
           <CardDescription>
-            Enter your credentials to access your dashboard.
+            Enter your credentials to manage your group expenses.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -96,7 +117,7 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
+              <Button type="submit" className="w-full">
                 Login
               </Button>
             </form>
@@ -105,7 +126,7 @@ export default function LoginPage() {
         <CardContent className="mt-4">
           <div className="text-center text-sm">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="underline text-accent">
+            <Link href="/register" className="underline text-primary">
               Sign up
             </Link>
           </div>

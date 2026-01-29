@@ -23,13 +23,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AgroSmartLogo } from "@/components/agrosmart-logo";
 import { useToast } from "@/hooks/use-toast";
+import { Banknote } from "lucide-react";
 
 const registerSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   email: z.string().email({ message: "Please enter a valid email address." }),
-  password: z.string().min(8, { message: "Password must be at least 8 characters." }),
+  password: z.string().min(6, { message: "Password must be at least 6 characters." }),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -47,26 +47,47 @@ export default function RegisterPage() {
     },
   });
 
-  const onSubmit = (data: RegisterFormValues) => {
-    // Mock registration logic
-    console.log("Registration data:", data);
-    toast({
-      title: "Account Created",
-      description: "You can now log in with your new account.",
-    });
-    router.push("/login");
+  const onSubmit = async (data: RegisterFormValues) => {
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+
+      const json = await res.json();
+
+      if (!res.ok) {
+        throw new Error(json.error || 'Registration failed');
+      }
+
+      localStorage.setItem('token', json.token);
+      localStorage.setItem('user', JSON.stringify(json.user));
+
+      toast({
+        title: "Account Created",
+        description: "Welcome to Smart Expense Splitter!",
+      });
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Registration Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
+    <div className="flex min-h-screen items-center justify-center p-4 bg-slate-50">
+      <Card className="w-full max-w-sm shadow-lg">
         <CardHeader className="text-center">
-          <div className="mb-4 flex justify-center">
-            <AgroSmartLogo className="h-12 w-12" />
+          <div className="mb-4 flex justify-center text-primary">
+            <Banknote className="h-12 w-12" />
           </div>
-          <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
+          <CardTitle className="text-2xl font-bold">Create an Account</CardTitle>
           <CardDescription>
-            Join AgroSmart to manage your smart irrigation system.
+            Join Smart Expense Splitter to settle debts easily.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -111,7 +132,7 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
+              <Button type="submit" className="w-full">
                 Create Account
               </Button>
             </form>
@@ -120,7 +141,7 @@ export default function RegisterPage() {
         <CardContent className="mt-4">
           <div className="text-center text-sm">
             Already have an account?{" "}
-            <Link href="/login" className="underline text-accent">
+            <Link href="/login" className="underline text-primary">
               Log in
             </Link>
           </div>

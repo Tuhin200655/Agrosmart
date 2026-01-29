@@ -1,0 +1,35 @@
+MongoMemoryServer started at mongodb://127.0.0.1:42079/
+   ▲ Next.js 15.3.3 (Turbopack)
+   - Local:        http://localhost:9002
+   - Network:      http://192.168.0.2:9002
+
+ ✓ Starting...
+ ✓ Ready in 1681ms
+ ○ Compiling /register ...
+ ✓ Compiled /register in 6.7s
+ GET /register 200 in 7688ms
+ ○ Compiling /api/auth/register ...
+ ✓ Compiled /api/auth/register in 1559ms
+ POST /api/auth/register 201 in 2500ms
+ ○ Compiling /dashboard ...
+ ✓ Compiled /dashboard in 2.2s
+ GET /dashboard 200 in 2242ms
+ ○ Compiling /api/groups ...
+ ✓ Compiled /api/groups in 1041ms
+ GET /api/groups 200 in 1143ms
+ GET /api/groups 200 in 53ms
+ POST /api/groups 201 in 57ms
+ GET /register 200 in 180ms
+ POST /api/auth/register 400 in 56ms
+ GET /register 200 in 249ms
+ POST /api/auth/register 201 in 310ms
+ GET /dashboard 200 in 93ms
+ GET /api/groups 200 in 92ms
+ GET /api/groups 200 in 86ms
+ POST /api/groups 201 in 87ms
+ GET /register 200 in 108ms
+ POST /api/auth/register 201 in 191ms
+ GET /dashboard 200 in 50ms
+ GET /api/groups 200 in 47ms
+ GET /api/groups 200 in 36ms
+ POST /api/groups 201 in 41ms
