@@ -23,7 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AgroSmartLogo } from "@/components/agrosmart-logo";
+import { Logo } from "@/components/logo";
 import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
@@ -45,22 +45,47 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = (data: LoginFormValues) => {
-    // Mock login logic
-    console.log("Login data:", data);
-    toast({
-      title: "Login Successful",
-      description: "Welcome back!",
-    });
-    router.push("/dashboard");
+  const onSubmit = async (data: LoginFormValues) => {
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Login failed');
+      }
+
+      toast({
+        title: "Login Successful",
+        description: "Welcome back!",
+      });
+
+      // Store token
+      localStorage.setItem('token', result.token);
+      localStorage.setItem('user', JSON.stringify(result.user));
+
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center p-4 bg-muted/20">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-            <AgroSmartLogo className="h-12 w-12" />
+            <Logo />
           </div>
           <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
           <CardDescription>
@@ -96,8 +121,8 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
-                Login
+              <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? "Logging in..." : "Login"}
               </Button>
             </form>
           </Form>
@@ -105,7 +130,7 @@ export default function LoginPage() {
         <CardContent className="mt-4">
           <div className="text-center text-sm">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="underline text-accent">
+            <Link href="/register" className="underline text-primary">
               Sign up
             </Link>
           </div>

@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'AgroSmart Irrigation',
-  description: 'A Sensor-Based Smart Irrigation System with Crop Intelligence and Rainwater Harvesting.',
+  title: 'Smart Expense Splitter',
+  description: 'Intelligently track group expenses and minimize settlement transactions.',
 };
 
 export default function RootLayout({
