@@ -23,7 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { AgroSmartLogo } from "@/components/agrosmart-logo";
+import { Logo } from "@/components/logo";
 import { useToast } from "@/hooks/use-toast";
 
 const loginSchema = z.object({
@@ -45,14 +45,36 @@ export default function LoginPage() {
     },
   });
 
-  const onSubmit = (data: LoginFormValues) => {
-    // Mock login logic
-    console.log("Login data:", data);
-    toast({
-      title: "Login Successful",
-      description: "Welcome back!",
-    });
-    router.push("/dashboard");
+  const onSubmit = async (data: LoginFormValues) => {
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Login failed");
+      }
+
+      // Store token
+      localStorage.setItem("token", result.token);
+      localStorage.setItem("user", JSON.stringify(result.user));
+
+      toast({
+        title: "Login Successful",
+        description: "Welcome back!",
+      });
+      router.push("/dashboard");
+    } catch (error: any) {
+      toast({
+        title: "Login Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -60,9 +82,9 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mb-4 flex justify-center">
-            <AgroSmartLogo className="h-12 w-12" />
+            <Logo className="h-12" iconOnly={true} />
           </div>
-          <CardTitle className="text-2xl font-headline">Welcome Back</CardTitle>
+          <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
           <CardDescription>
             Enter your credentials to access your dashboard.
           </CardDescription>
@@ -96,7 +118,7 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full bg-accent hover:bg-accent/90">
+              <Button type="submit" className="w-full">
                 Login
               </Button>
             </form>
@@ -105,7 +127,7 @@ export default function LoginPage() {
         <CardContent className="mt-4">
           <div className="text-center text-sm">
             Don&apos;t have an account?{" "}
-            <Link href="/register" className="underline text-accent">
+            <Link href="/register" className="underline text-primary">
               Sign up
             </Link>
           </div>
